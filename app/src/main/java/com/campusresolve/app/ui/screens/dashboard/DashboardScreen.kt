@@ -1,184 +1,87 @@
 package com.campusresolve.app.ui.screens.dashboard
 
-import androidx.compose.foundation.layout.Arrangement
+import android.text.format.DateFormat
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.Card
-import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
+import com.campusresolve.app.ui.components.CampusPage
+import com.campusresolve.app.ui.components.Eyebrow
+import com.campusresolve.app.ui.components.EmptyState
+import com.campusresolve.app.ui.components.PageHeading
+import com.campusresolve.app.ui.components.ReportCard
+import com.campusresolve.app.ui.components.SectionHeader
+import com.campusresolve.app.ui.components.StatusDistribution
+import com.campusresolve.app.ui.theme.CampusNavy
+import com.campusresolve.app.viewModel.IssueViewModel
 
 @Composable
-fun DashboardScreen() {
+fun DashboardScreen(viewModel: IssueViewModel, role: String? = "student", onReportSelected: (String) -> Unit = {}) {
+    val reports by viewModel.issues.collectAsState()
+    val pending = reports.count { it.status.equals("Pending", true) }
+    val inProgress = reports.count { it.status.contains("progress", true) }
+    val resolved = reports.count { it.status.contains("resolv", true) }
+    val isAdmin = role == "admin"
+    val context = LocalContext.current
 
-    Column(
-        modifier = Modifier
-            .fillMaxSize()
-            .padding(20.dp),
-        verticalArrangement = Arrangement.Top
-    ) {
-
-        Text(
-            text = "Dashboard",
-            style = MaterialTheme.typography.headlineSmall
-        )
-
-        Spacer(modifier = Modifier.height(8.dp))
-
-        Text(
-            text = "Overview of campus reports and their current status.",
-            style = MaterialTheme.typography.bodyMedium
-        )
-
-        Spacer(modifier = Modifier.height(24.dp))
-
-        // Statistics
-        Row(
-            modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.spacedBy(12.dp)
-        ) {
-
-            DashboardCard(
-                title = "Total",
-                value = "12",
-                modifier = Modifier.weight(1f)
-            )
-
-            DashboardCard(
-                title = "Pending",
-                value = "5",
-                modifier = Modifier.weight(1f)
-            )
+    if (isAdmin) {
+        val needsAttention = reports.filter { !it.status.equals("Resolved", true) }
+            .sortedBy { it.createdAt?.seconds ?: Long.MAX_VALUE }.take(4)
+        CampusPage {
+            Eyebrow("Campus operations")
+            Spacer(Modifier.height(10.dp))
+            PageHeading("Issues that need\na response", "Review open reports in the order they arrived.")
+            Spacer(Modifier.height(20.dp))
+            StatusDistribution(pending, inProgress, resolved, "Live report queue")
+            Spacer(Modifier.height(28.dp))
+            SectionHeader("Needs attention")
+            Spacer(Modifier.height(12.dp))
+            if (needsAttention.isEmpty()) EmptyState("Queue is clear", "New student reports will appear here.")
+            else needsAttention.forEach { report ->
+                val date = report.createdAt?.let { DateFormat.getMediumDateFormat(context).format(it.toDate()) }
+                ReportCard(report.title, report.location, report.status, date, report.description, onClick = { onReportSelected(report.id) })
+                Spacer(Modifier.height(10.dp))
+            }
         }
-        // SAMPLE COMMENT
-
-
-        Spacer(modifier = Modifier.height(12.dp))
-
-        Row(
-            modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.spacedBy(12.dp)
-        ) {
-
-            DashboardCard(
-                title = "In Progress",
-                value = "3",
-                modifier = Modifier.weight(1f)
-            )
-
-            DashboardCard(
-                title = "Resolved",
-                value = "4",
-                modifier = Modifier.weight(1f)
-            )
-        }
-
-        Spacer(modifier = Modifier.height(28.dp))
-
-        Text(
-            text = "Report Summary",
-            style = MaterialTheme.typography.titleLarge
-        )
-
-        Spacer(modifier = Modifier.height(12.dp))
-
-        SummaryCard(
-            title = "Maintenance Issues",
-            description = "Broken chairs, lights, air conditioning and other facility concerns.",
-            count = "6 reports"
-        )
-
-        Spacer(modifier = Modifier.height(10.dp))
-
-        SummaryCard(
-            title = "Cleanliness",
-            description = "Reports related to campus cleanliness and sanitation.",
-            count = "3 reports"
-        )
-
-        Spacer(modifier = Modifier.height(10.dp))
-
-        SummaryCard(
-            title = "Other Concerns",
-            description = "Other campus-related concerns submitted by students.",
-            count = "3 reports"
-        )
-    }
-}
-
-@Composable
-fun DashboardCard(
-    title: String,
-    value: String,
-    modifier: Modifier = Modifier
-) {
-    Card(
-        modifier = modifier,
-        shape = RoundedCornerShape(14.dp),
-        colors = CardDefaults.cardColors(
-            containerColor = MaterialTheme.colorScheme.surfaceVariant
-        )
-    ) {
-        Column(
-            modifier = Modifier.padding(16.dp)
-        ) {
-
-            Text(
-                text = title,
-                style = MaterialTheme.typography.bodyMedium
-            )
-
-            Spacer(modifier = Modifier.height(8.dp))
-
-            Text(
-                text = value,
-                style = MaterialTheme.typography.headlineMedium
-            )
-        }
-    }
-}
-
-@Composable
-fun SummaryCard(
-    title: String,
-    description: String,
-    count: String
-) {
-    Card(
-        modifier = Modifier.fillMaxWidth(),
-        shape = RoundedCornerShape(14.dp)
-    ) {
-        Column(
-            modifier = Modifier.padding(16.dp)
-        ) {
-
-            Text(
-                text = title,
-                style = MaterialTheme.typography.titleMedium
-            )
-
-            Spacer(modifier = Modifier.height(4.dp))
-
-            Text(
-                text = description,
-                style = MaterialTheme.typography.bodyMedium
-            )
-
-            Spacer(modifier = Modifier.height(8.dp))
-
-            Text(
-                text = count,
-                style = MaterialTheme.typography.labelLarge
-            )
+    } else {
+        val recent = reports.sortedByDescending { it.createdAt?.seconds ?: 0L }.take(5)
+        CampusPage {
+            Eyebrow("Your activity")
+            Spacer(Modifier.height(10.dp))
+            PageHeading("A clear view of\nyour reports.", "See what’s moving and what still needs attention.")
+            Spacer(Modifier.height(20.dp))
+            StatusDistribution(pending, inProgress, resolved, "Your report progress")
+            Spacer(Modifier.height(24.dp))
+            val completed = if (reports.isEmpty()) 0 else (resolved * 100 / reports.size)
+            Surface(color = CampusNavy, shape = androidx.compose.foundation.shape.RoundedCornerShape(14.dp)) {
+                Column(Modifier.fillMaxWidth().padding(18.dp)) {
+                    Eyebrow("Resolved so far", Color(0xFFA9D0CA))
+                    Spacer(Modifier.height(7.dp))
+                    Text("$completed%", style = MaterialTheme.typography.headlineMedium, color = Color.White)
+                    Spacer(Modifier.height(6.dp))
+                    Text(if (reports.isEmpty()) "Your report progress will appear here." else "$resolved of ${reports.size} reports resolved", style = MaterialTheme.typography.bodyMedium, color = Color.White.copy(alpha=.8f))
+                }
+            }
+            Spacer(Modifier.height(28.dp))
+            SectionHeader("Recent activity")
+            Spacer(Modifier.height(10.dp))
+            if (recent.isEmpty()) EmptyState("No activity yet", "Submit a report to start tracking its progress.")
+            else recent.forEachIndexed { index, report ->
+                val date = report.createdAt?.let { DateFormat.getMediumDateFormat(context).format(it.toDate()) }
+                ReportCard(report.title, report.location, report.status, date, onClick = { onReportSelected(report.id) })
+                if (index < recent.lastIndex) Spacer(Modifier.height(10.dp))
+            }
         }
     }
 }

@@ -1,171 +1,82 @@
 package com.campusresolve.app.ui.screens.home
 
+import android.text.format.DateFormat
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.Button
-import androidx.compose.material3.Card
-import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
-import com.campusresolve.app.data.model.IssueViewModel
+import com.campusresolve.app.ui.components.CampusPage
+import com.campusresolve.app.ui.components.CampusPrimaryButton
+import com.campusresolve.app.ui.components.Eyebrow
+import com.campusresolve.app.ui.components.EmptyState
+import com.campusresolve.app.ui.components.ReportCard
+import com.campusresolve.app.ui.components.SectionHeader
+import com.campusresolve.app.ui.theme.CampusNavy
+import com.campusresolve.app.ui.theme.CampusTeal
+import com.campusresolve.app.viewModel.IssueViewModel
 
 @Composable
-fun HomeScreen(
-    viewModel: IssueViewModel,
-    onReportIssue: () -> Unit,
-    onMyReports: () -> Unit
-) {
+fun HomeScreen(viewModel: IssueViewModel, onReportIssue: () -> Unit, onMyReports: () -> Unit, onReportSelected: (String) -> Unit = {}) {
     val reports by viewModel.issues.collectAsState()
+    val context = LocalContext.current
+    val recent = reports.sortedByDescending { it.createdAt?.seconds ?: 0L }.take(3)
+    val openCount = reports.count { !it.status.equals("Resolved", true) }
 
-    Column(
-        modifier = Modifier
-            .fillMaxSize()
-            .padding(20.dp),
-        verticalArrangement = Arrangement.Top
-    ) {
-        Text(
-            text = "Welcome to CampusResolve",
-            style = MaterialTheme.typography.headlineSmall
-        )
-
-        Spacer(modifier = Modifier.height(8.dp))
-
-        Text(
-            text = "Report and track campus concerns easily.",
-            style = MaterialTheme.typography.bodyMedium
-        )
-
-        Spacer(modifier = Modifier.height(24.dp))
-
-        Card(
-            modifier = Modifier.fillMaxWidth(),
-            shape = RoundedCornerShape(16.dp),
-            colors = CardDefaults.cardColors(
-                containerColor = MaterialTheme.colorScheme.primaryContainer
-            )
-        ) {
-            Column(
-                modifier = Modifier.padding(20.dp)
-            ) {
-                Text(
-                    text = "Have a campus concern?",
-                    style = MaterialTheme.typography.titleMedium
-                )
-
-                Spacer(modifier = Modifier.height(6.dp))
-
-                Text(
-                    text = "Report an issue and help improve our campus."
-                )
-
-                Spacer(modifier = Modifier.height(16.dp))
-
-                Button(onClick = onReportIssue) {
-                    Text("Report an Issue")
+    CampusPage {
+        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
+            Eyebrow("CampusResolve")
+            Text("STUDENT PORTAL", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        }
+        Spacer(Modifier.height(18.dp))
+        Surface(color = CampusNavy, shape = RoundedCornerShape(16.dp)) {
+            Column(Modifier.fillMaxWidth().padding(22.dp)) {
+                Eyebrow("Your campus, your voice", Color(0xFF9BC7C0))
+                Spacer(Modifier.height(12.dp))
+                Text("Notice something?\nLet’s get it fixed.", style = MaterialTheme.typography.headlineSmall, color = Color.White)
+                Spacer(Modifier.height(9.dp))
+                Text("A clear report helps the right campus team act.", style = MaterialTheme.typography.bodyMedium, color = Color.White.copy(alpha = .78f))
+                Spacer(Modifier.height(20.dp))
+                CampusPrimaryButton("＋  Submit a report", onReportIssue, Modifier.fillMaxWidth())
+            }
+        }
+        Spacer(Modifier.height(16.dp))
+        Surface(color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = .65f), shape = RoundedCornerShape(10.dp)) {
+            Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 13.dp), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
+                Column {
+                    Text("Your open reports", style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    Text(openCount.toString(), style = MaterialTheme.typography.headlineSmall, color = CampusNavy)
+                }
+                Box(Modifier.background(CampusTeal.copy(alpha=.12f), RoundedCornerShape(8.dp)).padding(horizontal=12.dp, vertical=8.dp)) {
+                    Text(if (openCount == 0) "All caught up" else "Still open", style = MaterialTheme.typography.labelMedium, color = CampusTeal)
                 }
             }
         }
-
-        Spacer(modifier = Modifier.height(24.dp))
-
-        Text(
-            text = "Quick Actions",
-            style = MaterialTheme.typography.titleLarge
-        )
-
-        Spacer(modifier = Modifier.height(12.dp))
-
-        Row(
-            modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.spacedBy(12.dp)
-        ) {
-            OutlinedButton(
-                onClick = onMyReports,
-                modifier = Modifier.weight(1f)
-            ) {
-                Text("My Reports")
-            }
-
-            OutlinedButton(
-                onClick = {},
-                modifier = Modifier.weight(1f)
-            ) {
-                Text("Help")
-            }
-        }
-
-        Spacer(modifier = Modifier.height(28.dp))
-
-        Text(
-            text = "Recent Reports",
-            style = MaterialTheme.typography.titleLarge
-        )
-
-        Spacer(modifier = Modifier.height(12.dp))
-
-        if (reports.isEmpty()) {
-            Text(
-                text = "No reports yet.",
-                style = MaterialTheme.typography.bodyMedium
-            )
-        } else {
-            reports.take(3).forEach { report ->
-                ReportCard(
-                    title = report.title,
-                    location = report.location,
-                    status = report.status
-                )
-
-                Spacer(modifier = Modifier.height(10.dp))
-            }
-        }
-    }
-}
-
-@Composable
-fun ReportCard(
-    title: String,
-    location: String,
-    status: String
-) {
-    Card(
-        modifier = Modifier.fillMaxWidth(),
-        shape = RoundedCornerShape(12.dp)
-    ) {
-        Column(
-            modifier = Modifier.padding(16.dp)
-        ) {
-            Text(
-                text = title,
-                style = MaterialTheme.typography.titleMedium
-            )
-
-            Spacer(modifier = Modifier.height(4.dp))
-
-            Text(
-                text = "Location: $location",
-                style = MaterialTheme.typography.bodyMedium
-            )
-
-            Spacer(modifier = Modifier.height(6.dp))
-
-            Text(
-                text = "Status: $status",
-                style = MaterialTheme.typography.bodySmall
-            )
+        Spacer(Modifier.height(28.dp))
+        SectionHeader("Recent reports", "View all", onMyReports)
+        Spacer(Modifier.height(12.dp))
+        if (recent.isEmpty()) {
+            EmptyState("Your first report starts here", "When you submit a concern, its status and updates will appear in this list.")
+        } else recent.forEach { report ->
+            val date = report.createdAt?.let { DateFormat.getMediumDateFormat(context).format(it.toDate()) }
+            ReportCard(report.title, report.location, report.status, date, onClick = { onReportSelected(report.id) })
+            Spacer(Modifier.height(10.dp))
         }
     }
 }
