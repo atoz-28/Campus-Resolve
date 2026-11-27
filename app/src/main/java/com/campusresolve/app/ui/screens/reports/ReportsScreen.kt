@@ -26,6 +26,7 @@ import com.campusresolve.app.ui.components.Eyebrow
 import com.campusresolve.app.ui.components.EmptyState
 import com.campusresolve.app.ui.components.PageHeading
 import com.campusresolve.app.ui.components.ReportCard
+import com.campusresolve.app.ui.components.ReportLoadState
 import com.campusresolve.app.viewModel.IssueViewModel
 
 private val reportFilters = listOf("All", "Pending", "In Progress", "Resolved")
@@ -33,6 +34,8 @@ private val reportFilters = listOf("All", "Pending", "In Progress", "Resolved")
 @Composable
 fun ReportsScreen(viewModel: IssueViewModel, onReportSelected: (String) -> Unit) {
     val reports by viewModel.issues.collectAsState()
+    val isLoading by viewModel.isLoading.collectAsState()
+    val loadError by viewModel.loadError.collectAsState()
     val context = LocalContext.current
     var selected by rememberSaveable { mutableStateOf("All") }
     val sorted = reports.sortedByDescending { it.createdAt?.seconds ?: 0L }.filter { selected == "All" || it.status.equals(selected, true) }
@@ -51,7 +54,9 @@ fun ReportsScreen(viewModel: IssueViewModel, onReportSelected: (String) -> Unit)
                 }
             }
         }
-        if (sorted.isEmpty()) {
+        if (isLoading || loadError != null) {
+            ReportLoadState(isLoading, loadError, viewModel::retryObservingIssues)
+        } else if (sorted.isEmpty()) {
             EmptyState(if (reports.isEmpty()) "No reports yet" else "No reports match this status", if (reports.isEmpty()) "Submit a campus concern and its progress will be easy to follow here." else "Choose another status to see more reports.", Modifier.padding(top = 12.dp))
         } else {
             LazyColumn(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(10.dp)) {

@@ -21,6 +21,7 @@ import com.campusresolve.app.ui.components.Eyebrow
 import com.campusresolve.app.ui.components.EmptyState
 import com.campusresolve.app.ui.components.PageHeading
 import com.campusresolve.app.ui.components.ReportCard
+import com.campusresolve.app.ui.components.ReportLoadState
 import com.campusresolve.app.ui.components.SectionHeader
 import com.campusresolve.app.ui.components.StatusDistribution
 import com.campusresolve.app.ui.theme.CampusNavy
@@ -29,6 +30,8 @@ import com.campusresolve.app.viewModel.IssueViewModel
 @Composable
 fun DashboardScreen(viewModel: IssueViewModel, role: String? = "student", onReportSelected: (String) -> Unit = {}) {
     val reports by viewModel.issues.collectAsState()
+    val isLoading by viewModel.isLoading.collectAsState()
+    val loadError by viewModel.loadError.collectAsState()
     val pending = reports.count { it.status.equals("Pending", true) }
     val inProgress = reports.count { it.status.contains("progress", true) }
     val resolved = reports.count { it.status.contains("resolv", true) }
@@ -47,7 +50,9 @@ fun DashboardScreen(viewModel: IssueViewModel, role: String? = "student", onRepo
             Spacer(Modifier.height(28.dp))
             SectionHeader("Needs attention")
             Spacer(Modifier.height(12.dp))
-            if (needsAttention.isEmpty()) EmptyState("Queue is clear", "New student reports will appear here.")
+            if (isLoading || loadError != null) {
+                ReportLoadState(isLoading, loadError, viewModel::retryObservingIssues)
+            } else if (needsAttention.isEmpty()) EmptyState("Queue is clear", "New student reports will appear here.")
             else needsAttention.forEach { report ->
                 val date = report.createdAt?.let { DateFormat.getMediumDateFormat(context).format(it.toDate()) }
                 ReportCard(report.title, report.location, report.status, date, report.description, onClick = { onReportSelected(report.id) })
@@ -76,7 +81,9 @@ fun DashboardScreen(viewModel: IssueViewModel, role: String? = "student", onRepo
             Spacer(Modifier.height(28.dp))
             SectionHeader("Recent activity")
             Spacer(Modifier.height(10.dp))
-            if (recent.isEmpty()) EmptyState("No activity yet", "Submit a report to start tracking its progress.")
+            if (isLoading || loadError != null) {
+                ReportLoadState(isLoading, loadError, viewModel::retryObservingIssues)
+            } else if (recent.isEmpty()) EmptyState("No activity yet", "Submit a report to start tracking its progress.")
             else recent.forEachIndexed { index, report ->
                 val date = report.createdAt?.let { DateFormat.getMediumDateFormat(context).format(it.toDate()) }
                 ReportCard(report.title, report.location, report.status, date, onClick = { onReportSelected(report.id) })

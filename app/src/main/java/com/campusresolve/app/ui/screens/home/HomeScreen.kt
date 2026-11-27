@@ -27,6 +27,7 @@ import com.campusresolve.app.ui.components.CampusPrimaryButton
 import com.campusresolve.app.ui.components.Eyebrow
 import com.campusresolve.app.ui.components.EmptyState
 import com.campusresolve.app.ui.components.ReportCard
+import com.campusresolve.app.ui.components.ReportLoadState
 import com.campusresolve.app.ui.components.SectionHeader
 import com.campusresolve.app.ui.theme.CampusNavy
 import com.campusresolve.app.ui.theme.CampusTeal
@@ -35,6 +36,8 @@ import com.campusresolve.app.viewModel.IssueViewModel
 @Composable
 fun HomeScreen(viewModel: IssueViewModel, onReportIssue: () -> Unit, onMyReports: () -> Unit, onReportSelected: (String) -> Unit = {}) {
     val reports by viewModel.issues.collectAsState()
+    val isLoading by viewModel.isLoading.collectAsState()
+    val loadError by viewModel.loadError.collectAsState()
     val context = LocalContext.current
     val recent = reports.sortedByDescending { it.createdAt?.seconds ?: 0L }.take(3)
     val openCount = reports.count { !it.status.equals("Resolved", true) }
@@ -71,7 +74,9 @@ fun HomeScreen(viewModel: IssueViewModel, onReportIssue: () -> Unit, onMyReports
         Spacer(Modifier.height(28.dp))
         SectionHeader("Recent reports", "View all", onMyReports)
         Spacer(Modifier.height(12.dp))
-        if (recent.isEmpty()) {
+        if (isLoading || loadError != null) {
+            ReportLoadState(isLoading, loadError, viewModel::retryObservingIssues)
+        } else if (recent.isEmpty()) {
             EmptyState("Your first report starts here", "When you submit a concern, its status and updates will appear in this list.")
         } else recent.forEach { report ->
             val date = report.createdAt?.let { DateFormat.getMediumDateFormat(context).format(it.toDate()) }
